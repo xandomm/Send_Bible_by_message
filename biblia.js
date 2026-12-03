@@ -1,26 +1,45 @@
-async function enviarScript(scriptText){	
-	const lines = scriptText.split(/[\n\t]+/).map(line => line.trim()).filter(line => line);
-	main = document.querySelector("#main"),
-	textarea = main.querySelector(`div[contenteditable="true"]`)
-	
-	if(!textarea) throw new Error("Não há uma conversa aberta")
-	
-	for(const line of lines){
-	
-	
-	textarea.focus();
-	document.execCommand('insertText', false, line);
-	textarea.dispatchEvent(new Event('change', {bubbles: true}));
-	
-	setTimeout(() => {
-	(main.querySelector(`[data-testid="send"]`) || main.querySelector(`[data-icon="send"]`)).click();
-	}, 100);
-	
-	if(lines.indexOf(line) !== lines.length - 1) await new Promise(resolve => setTimeout(resolve, 250));
-	}
-	
-	return lines.length;
-	}
+async function enviarScript(scriptText) {
+  const lines = scriptText.split(/[\n\t]+/).map(l => l.trim()).filter(l => l);
+  const main = document.querySelector("#main");
+  if (!main) throw new Error("Não há uma conversa aberta");
+
+  const getTextarea = () =>
+    main.querySelector('footer div[contenteditable="true"]') ||
+    main.querySelector('div[contenteditable="true"]');
+
+  const getSendButton = () =>
+    main.querySelector('button[aria-label="Enviar"]') ||
+    main.querySelector('button[aria-label="Send"]') ||
+    main.querySelector('[data-testid="send"]') ||
+    main.querySelector('[data-icon="send"]')?.closest("button") ||
+    main.querySelector('[data-icon*="send"]')?.closest("button, div[role='button']");
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  for (let i = 0; i < lines.length; i++) {
+    const textarea = getTextarea();
+    if (!textarea) throw new Error("Campo de mensagem não encontrado");
+
+    textarea.focus();
+    document.execCommand("insertText", false, lines[i]);
+    textarea.dispatchEvent(new InputEvent("input", { bubbles: true }));
+
+    await sleep(150);
+
+    const btn = getSendButton();
+    if (btn) {
+      btn.click();
+    } else {
+      textarea.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true
+      }));
+    }
+
+    await sleep(250);
+  }
+
+  return lines.length;
+}
 enviarScript(`
 BÍBLIA SAGRADA
  	
